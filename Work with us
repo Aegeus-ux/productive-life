@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    animation: {
+                        'gradient': 'gradient 15s ease infinite',
+                    },
+                    keyframes: {
+                        gradient: {
+                            '0%, 100%': { 'background-position': '0% 50%' },
+                            '50%': { 'background-position': '100% 50%' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Glassmorphism Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+        }
+        
+        /* Animated Background */
+        body {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        .dark body {
+            background: linear-gradient(-45deg, #0f172a, #1e293b, #312e81, #1e1b4b);
+            background-size: 400% 400%;
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.4s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col text-slate-800 dark:text-slate-100 transition-colors duration-300">
+
+    <!-- Navbar -->
+    <nav class="glass border-b border-white/20 shadow-lg sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white p-2 rounded-lg shadow-sm dark:bg-slate-800">
+                        <i class="fa-solid fa-bolt text-yellow-500 text-xl"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-slate-900 dark:text-white">FocusFlow <span class="text-xs bg-indigo-600 text-white px-2 py-0.5 rounded-full align-top ml-1">PRO</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-white/50 dark:hover:bg-slate-700/50 transition-colors">
+                        <i class="fa-solid fa-sun text-xl" id="theme-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Greeting Section -->
+    <div class="max-w-5xl mx-auto px-4 mt-8 mb-4 w-full">
+        <h1 id="greeting" class="text-3xl md:text-4xl font-bold text-white drop-shadow-md mb-1">Hello, Achiever!</h1>
+        <p id="quote" class="text-white/90 text-sm md:text-base font-medium italic drop-shadow-sm">"Your potential is endless."</p>
+    </div>
+
+    <!-- Main Layout -->
+    <main class="flex-grow container mx-auto px-4 pb-8 max-w-5xl">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 h-full">
+            
+            <!-- Sidebar -->
+            <div class="md:col-span-1 space-y-3">
+                <div class="glass rounded-xl p-2 shadow-lg border border-white/20">
+                    <button onclick="switchTab('tasks')" id="btn-tasks" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium transition-all flex items-center gap-3 mb-1">
+                        <i class="fa-solid fa-check-circle"></i> Tasks
+                    </button>
+                    <button onclick="switchTab('timer')" id="btn-timer" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium transition-all flex items-center gap-3 mb-1">
+                        <i class="fa-solid fa-stopwatch"></i> Timer
+                    </button>
+                    <button onclick="switchTab('notes')" id="btn-notes" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium transition-all flex items-center gap-3 mb-1">
+                        <i class="fa-solid fa-note-sticky"></i> Notes
+                    </button>
+                    <button onclick="switchTab('knowledge')" id="btn-knowledge" class="nav-btn w-full text-left px-4 py-3 rounded-lg font-medium transition-all flex items-center gap-3">
+                        <i class="fa-solid fa-graduation-cap"></i> Knowledge Base
+                    </button>
+                </div>
+                
+                <!-- Mini Stats -->
+                <div class="glass rounded-xl p-4 shadow-lg border border-white/20 text-center">
+                    <p class="text-xs uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 mb-1">Tasks Completed</p>
+                    <p id="total-completed" class="text-3xl font-bold text-indigo-600 dark:text-indigo-400">0</p>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="md:col-span-3 glass rounded-2xl shadow-2xl border border-white/20 p-6 min-h-[500px] backdrop-blur-xl">
+                
+                <!-- SECTION: TASKS -->
+                <div id="tab-tasks" class="tab-content">
+                    <div class="flex justify-between items-center mb-6 border-b border-slate-200 dark:border-slate-700 pb-4">
+                        <h2 class="text-2xl font-bold">My Tasks</h2>
+                        <div class="text-sm font-medium text-slate-500 dark:text-slate-400" id="date-display"></div>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="flex flex-col sm:flex-row gap-2 mb-6">
+                        <input type="text" id="task-input" placeholder="Add a new task..." 
+                            class="flex-grow px-4 py-3 rounded-lg border-2 border-transparent focus:border-indigo-500 focus:ring-0 bg-white/50 dark:bg-slate-800/50 transition-all outline-none">
+                        
+                        <select id="task-priority" class="px-4 py-3 rounded-lg border-transparent bg-white/50 dark:bg-slate-800/50 outline-none cursor-pointer hover:bg-white/80">
+                            <option value="low">Low Priority</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High Priority</option>
+                        </select>
+
+                        <button onclick="addTask()" 
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg font-bold shadow-lg hover:shadow-indigo-500/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+
+                    <ul id="task-list" class="space-y-3">
+                        <!-- Tasks Go Here -->
+                    </ul>
+                    
+                    <div id="empty-state" class="text-center py-12 hidden">
+                        <div class="bg-white/30 dark:bg-slate-800/30 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fa-solid fa-rocket text-4xl text-indigo-500"></i>
+                        </div>
+                        <p class="text-lg font-medium">No tasks yet!</p>
+                        <p class="text-sm opacity-70">Add one above to get started.</p>
+                    </div>
+                </div>
+
+                <!-- SECTION: TIMER -->
+                <div id="tab-timer" class="tab-content">
+                    <h2 class="text-2xl font-bold mb-8 text-center">Focus Timer</h2>
+                    
+                    <div class="flex flex-col items-center justify-center">
+                        <div class="relative w-72 h-72 flex items-center justify-center rounded-full border-[10px] border-indigo-100 dark:border-indigo-900/50 bg-white dark:bg-slate-800 shadow-2xl mb-10">
+                            <div class="text-center z-10">
+                                <div id="timer-display" class="text-7xl font-mono font-bold text-indigo-600 dark:text-indigo-400">25:00</div>
+                                <div id="timer-mode" class="text-sm font-bold text-slate-400 mt-2 uppercase tracking-[0.2em]">Work Mode</div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <button id="start-btn" onclick="toggleTimer()" class="w-32 py-4 rounded-xl font-bold text-lg shadow-lg transition-all transform hover:-translate-y-1 bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-indigo-500/40">
+                                Start
+                            </button>
+                            <button onclick="resetTimer()" class="w-32 py-4 rounded-xl font-bold text-lg shadow-lg transition-all bg-white dark:bg-slate-700 text-slate-700 dark:text-white hover:bg-slate-50">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION: NOTES -->
+                <div id="tab-notes" class="tab-content">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold">Scratchpad</h2>
+                        <button onclick="copyNotes()" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium"><i class="fa-regular fa-copy"></i> Copy</button>
+                    </div>
+                    <div class="relative group">
+                        <textarea id="notes-area" 
+                            class="w-full h-[450px] p-6 rounded-xl border-0 bg-yellow-50/80 dark:bg-slate-900/50 dark:text-white font-mono text-sm leading-relaxed resize-none shadow-inner focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                            placeholder="Type your ideas here..."></textarea>
+                        <div id="save-indicator" class="absolute bottom-4 right-4 bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold shadow-sm opacity-0 transition-opacity">
+                            <i class="fa-solid fa-check"></i> Saved
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- SECTION: KNOWLEDGE BASE -->
+                <div id="tab-knowledge" class="tab-content">
+                    <h2 class="text-2xl font-bold mb-6 border-b border-slate-200 dark:border-slate-700 pb-4">Knowledge Base (Video Links)</h2>
+
+                    <div class="flex flex-col gap-2 mb-6 p-4 rounded-xl bg-slate-50/70 dark:bg-slate-700/50">
+                        <input type="text" id="video-title" placeholder="Video Title / Topic" 
+                            class="px-4 py-2 rounded-lg border-2 border-transparent focus:border-indigo-500 focus:ring-0 bg-white dark:bg-slate-800 transition-all outline-none">
+                        <input type="url" id="video-url" placeholder="YouTube Link (e.g., https://youtu.be/dQw4w9WgXcQ)" 
+                            class="px-4 py-2 rounded-lg border-2 border-transparent focus:border-indigo-500 focus:ring-0 bg-white dark:bg-slate-800 transition-all outline-none">
+                        <button onclick="addVideo()" 
+                            class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-bold shadow-lg mt-2 transition-all transform hover:-translate-y-0.5 active:translate-y-0">
+                            Add Video to Base
+                        </button>
+                    </div>
+
+                    <div id="video-list" class="space-y-6 max-h-[500px] overflow-y-auto pr-2">
+                        <!-- Videos will be injected here -->
+                    </div>
+
+                    <div id="video-empty-state" class="text-center py-12 hidden">
+                        <i class="fa-solid fa-book-open-reader text-4xl text-indigo-500/50 mb-4"></i>
+                        <p class="text-lg font-medium">No videos added yet.</p>
+                        <p class="text-sm opacity-70">Paste a link above to save a resource.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- CONFIG & STATE ---
+        let tasks = JSON.parse(localStorage.getItem('focusflow_tasks')) || [];
+        let videos = JSON.parse(localStorage.getItem('focusflow_videos')) || []; // NEW
+        let timerInterval;
+        let timeLeft = 25 * 60; 
+        let isTimerRunning = false;
+        let isDarkMode = localStorage.getItem('focusflow_theme') === 'dark';
+        
+        const quotes = [
+            "The secret of getting ahead is getting started.",
+            "It always seems impossible until it's done.",
+            "Don't watch the clock; do what it does. Keep going.",
+            "Focus on being productive instead of busy.",
+            "Small steps in the right direction can turn out to be the biggest step of your life."
+        ];
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Theme
+            if (!isDarkMode) { 
+                document.getElementById('theme-icon').classList.replace('fa-sun', 'fa-moon');
+            }
+            if (isDarkMode) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').classList.replace('fa-moon', 'fa-sun');
+            }
+            
+            // Setup
+            renderTasks();
+            renderVideos(); 
+            loadNotes();
+            setGreeting();
+            updateTotalCount();
+            switchTab('tasks');
+            
+            // Date
+            document.getElementById('date-display').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+            // Listeners
+            document.getElementById('task-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addTask();
+            });
+            
+            document.getElementById('notes-area').addEventListener('input', (e) => {
+                localStorage.setItem('focusflow_notes', e.target.value);
+                const ind = document.getElementById('save-indicator');
+                ind.classList.remove('opacity-0');
+                setTimeout(() => ind.classList.add('opacity-0'), 1500);
+            });
+        });
+
+        // --- GREETING & THEME ---
+        function setGreeting() {
+            const hour = new Date().getHours();
+            let text = "Hello";
+            if (hour < 12) text = "Good Morning";
+            else if (hour < 18) text = "Good Afternoon";
+            else text = "Good Evening";
+            
+            document.getElementById('greeting').textContent = `${text}, Achiever!`;
+            document.getElementById('quote').textContent = `"${quotes[Math.floor(Math.random() * quotes.length)]}"`;
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+
+            if (isDarkMode) {
+                html.classList.add('dark');
+                icon.classList.replace('fa-moon', 'fa-sun');
+                localStorage.setItem('focusflow_theme', 'dark');
+            } else {
+                html.classList.remove('dark');
+                icon.classList.replace('fa-sun', 'fa-moon');
+                localStorage.setItem('focusflow_theme', 'light');
+            }
+        }
+
+        // --- TABS ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            // Reset Buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'hover:bg-white/50', 'dark:text-slate-300', 'dark:hover:bg-slate-700/50');
+            });
+            
+            // Active Button
+            const active = document.getElementById(`btn-${tabName}`);
+            active.classList.remove('text-slate-600', 'hover:bg-white/50', 'dark:text-slate-300', 'dark:hover:bg-slate-700/50');
+            active.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
+        }
+
+        // --- TASK LOGIC ---
+        function addTask() {
+            const input = document.getElementById('task-input');
+            const priority = document.getElementById('task-priority').value;
+            const text = input.value.trim();
+            
+            if (!text) return;
+
+            tasks.unshift({
+                id: Date.now(), 
+                text: text, 
+                completed: false,
+                priority: priority 
+            });
+            
+            saveTasks();
+            input.value = '';
+            renderTasks();
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                if(task.completed) triggerConfetti();
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderTasks();
+        }
+
+        function saveTasks() {
+            localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+            updateTotalCount();
+        }
+
+        function updateTotalCount() {
+            const count = tasks.filter(t => t.completed).length;
+            document.getElementById('total-completed').textContent = count;
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            const empty = document.getElementById('empty-state');
+            list.innerHTML = '';
+
+            tasks.sort((a, b) => a.completed - b.completed);
+
+            if (tasks.length === 0) {
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                tasks.forEach(task => {
+                    let pColor = "bg-gray-100 text-gray-600 dark:bg-gray-600/50 dark:text-gray-200";
+                    if (task.priority === 'high') pColor = "bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-300";
+                    if (task.priority === 'medium') pColor = "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300";
+
+                    const li = document.createElement('li');
+                    li.className = `group flex items-center justify-between p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 transition-all hover:shadow-md ${task.completed ? 'bg-slate-50/50 dark:bg-slate-800/30 opacity-60' : 'bg-white dark:bg-slate-800'}`;
+                    li.innerHTML = `
+                        <div class="flex items-center gap-4 overflow-hidden">
+                            <button onclick="toggleTask(${task.id})" class="flex-shrink-0 w-6 h-6 rounded-full border-2 ${task.completed ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 dark:border-slate-500 text-transparent hover:border-green-500'} flex items-center justify-center transition-all">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </button>
+                            <div class="flex flex-col">
+                                <span class="${task.completed ? 'line-through text-slate-400' : 'font-medium'} truncate">${escapeHtml(task.text)}</span>
+                                <span class="text-[10px] uppercase font-bold tracking-wider mt-1 px-2 py-0.5 rounded w-fit ${pColor}">${task.priority}</span>
+                            </div>
+                        </div>
+                        <button onclick="deleteTask(${task.id})" class="text-slate-300 hover:text-red-500 p-2 transition-colors opacity-0 group-hover:opacity-100">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    `;
+                    list.appendChild(li);
+                });
+            }
+        }
+        
+        // --- VIDEO LOGIC (NEW) ---
+        function extractVideoId(url) {
+            // Regex to match various YouTube URL formats (watch, embed, short)
+            const regex = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/))([^&?]+)/;
+            const match = url.match(regex);
+            return match ? match[1] : null;
+        }
+
+        function addVideo() {
+            const titleInput = document.getElementById('video-title');
+            const urlInput = document.getElementById('video-url');
+            const title = titleInput.value.trim();
+            const url = urlInput.value.trim();
+
+            if (!title || !url) {
+                alert("Please provide both a title and a valid YouTube URL.");
+                return;
+            }
+
+            const videoId = extractVideoId(url);
+            if (!videoId) {
+                alert("The URL doesn't look like a valid YouTube link.");
+                return;
+            }
+
+            videos.unshift({
+                id: Date.now(), 
+                title: title, 
+                videoId: videoId,
+            });
+            
+            localStorage.setItem('focusflow_videos', JSON.stringify(videos));
+            titleInput.value = '';
+            urlInput.value = '';
+            renderVideos();
+        }
+
+        function deleteVideo(id) {
+            videos = videos.filter(v => v.id !== id);
+            localStorage.setItem('focusflow_videos', JSON.stringify(videos));
+            renderVideos();
+        }
+
+        function renderVideos() {
+            const list = document.getElementById('video-list');
+            const empty = document.getElementById('video-empty-state');
+            list.innerHTML = '';
+
+            if (videos.length === 0) {
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                videos.forEach(video => {
+                    const embedUrl = `https://www.youtube.com/embed/${video.videoId}`;
+                    
+                    const div = document.createElement('div');
+                    div.className = "p-4 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 shadow-lg";
+                    div.innerHTML = `
+                        <h3 class="text-xl font-bold text-indigo-600 dark:text-indigo-400 mb-2">${escapeHtml(video.title)}</h3>
+                        <div class="aspect-video bg-black rounded-lg overflow-hidden mb-4">
+                            <iframe 
+                                width="100%" 
+                                height="100%" 
+                                src="${embedUrl}" 
+                                title="YouTube video player" 
+                                frameborder="0" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+                        <div class="flex justify-between items-center text-sm text-slate-500 dark:text-slate-400">
+                            <a href="https://youtu.be/${video.videoId}" target="_blank" class="hover:underline">View on YouTube <i class="fa-solid fa-arrow-up-right-from-square text-xs ml-1"></i></a>
+                            <button onclick="deleteVideo(${video.id})" class="text-red-500 hover:text-red-700 font-medium">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Remove
+                            </button>
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+        }
+
+        // --- TIMER LOGIC ---
+        function toggleTimer() {
+            const btn = document.getElementById('start-btn');
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.textContent = "Resume";
+                btn.classList.replace('bg-amber-500', 'bg-indigo-600');
+            } else {
+                isTimerRunning = true;
+                btn.textContent = "Pause";
+                btn.classList.replace('bg-indigo-600', 'bg-amber-500');
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        confetti({ particleCount: 200, spread: 100 }); 
+                        alert("Time's up! Take a break.");
+                        resetTimer();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timeLeft = 25 * 60;
+            updateTimerDisplay();
+            document.getElementById('start-btn').textContent = "Start";
+            document.getElementById('start-btn').classList.replace('bg-amber-500', 'bg-indigo-600');
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${m}:${s}`;
+        }
+        
+        // --- NOTES LOGIC ---
+        function copyNotes() {
+            const area = document.getElementById('notes-area');
+            area.select();
+            document.execCommand('copy');
+            alert('Notes copied to clipboard!'); 
+        }
+
+        function loadNotes() {
+            document.getElementById('notes-area').value = localStorage.getItem('focusflow_notes') || '';
+        }
+
+        // --- UTILITIES ---
+        function triggerConfetti() {
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
